@@ -22,39 +22,57 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const initAuth = async () => {
-      const token = getAuthToken();
-      if (token) {
-        try {
-          const response = await fetch('/api/me', {
-            headers: getAuthHeaders(),
-          });
-          if (response.ok) {
-            const userData = await response.json();
-            setUser(userData);
-          } else {
+      try {
+        const token = getAuthToken();
+        if (token) {
+          try {
+            const response = await fetch('/api/me', {
+              headers: getAuthHeaders(),
+            });
+            if (response.ok) {
+              const userData = await response.json();
+              setUser(userData);
+            } else {
+              removeAuthToken();
+            }
+          } catch (error) {
+            console.error('Auth init error:', error);
             removeAuthToken();
           }
-        } catch (error) {
-          console.error('Auth init error:', error);
-          removeAuthToken();
         }
+      } catch (error) {
+        console.error('Init auth error:', error);
+      } finally {
+        setIsLoading(false);
       }
-      setIsLoading(false);
     };
 
-    initAuth();
+    initAuth().catch((error) => {
+      console.error('Auth initialization failed:', error);
+      setIsLoading(false);
+    });
   }, []);
 
   const login = async (email: string, password: string) => {
-    const response = await apiRequest('POST', '/api/login', { email, password });
-    const data = await response.json();
-    
-    setAuthToken(data.token);
-    setUser(data.user);
+    try {
+      const response = await apiRequest('POST', '/api/login', { email, password });
+      const data = await response.json();
+      
+      setAuthToken(data.token);
+      setUser(data.user);
+    } catch (error) {
+      console.error('Login error:', error);
+      throw error;
+    }
   };
 
   const register = async (userData: any) => {
-    await apiRequest('POST', '/api/register', userData);
+    try {
+      await apiRequest('POST', '/api/register', userData);
+    } catch (error) {
+      console.error('Registration error:', error);
+      throw error;
+    }
   };
 
   const logout = () => {
