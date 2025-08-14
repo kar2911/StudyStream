@@ -168,7 +168,7 @@ export default function Register() {
               <Checkbox
                 id="terms"
                 checked={acceptedTerms}
-                onCheckedChange={setAcceptedTerms}
+                onCheckedChange={(checked) => setAcceptedTerms(checked === true)}
                 data-testid="checkbox-terms"
               />
               <Label htmlFor="terms" className="text-sm text-slate-700">

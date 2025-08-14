@@ -1,15 +1,35 @@
-import { Pool, neonConfig } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-serverless';
-import ws from "ws";
-import * as schema from "@shared/schema";
+import { MongoClient, Db } from 'mongodb';
 
-neonConfig.webSocketConstructor = ws;
-
-if (!process.env.DATABASE_URL) {
+if (!process.env.MONGODB_PASSWORD) {
   throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
+    "MONGODB_PASSWORD must be set. Did you forget to add the database password?",
   );
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle({ client: pool, schema });
+const connectionString = `mongodb+srv://karthikjangam75:${process.env.MONGODB_PASSWORD}@cluster0.nhrdzqj.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
+
+let client: MongoClient;
+let db: Db;
+
+export async function connectToDatabase(): Promise<Db> {
+  if (db) {
+    return db;
+  }
+
+  try {
+    client = new MongoClient(connectionString);
+    await client.connect();
+    db = client.db('record_writer_hub');
+    console.log('Connected to MongoDB Atlas');
+    return db;
+  } catch (error) {
+    console.error('Failed to connect to MongoDB:', error);
+    throw error;
+  }
+}
+
+export async function closeDatabase(): Promise<void> {
+  if (client) {
+    await client.close();
+  }
+}

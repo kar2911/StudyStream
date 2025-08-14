@@ -1,6 +1,6 @@
-import { users, records, type User, type InsertUser, type Record, type InsertRecord } from "@shared/schema";
-import { db } from "./db";
-import { eq, desc, and, or, ilike } from "drizzle-orm";
+import { type User, type InsertUser, type Record, type InsertRecord } from "@shared/schema";
+import { connectToDatabase } from "./db";
+import { ObjectId } from "mongodb";
 
 export interface IStorage {
   // User methods
@@ -24,77 +24,111 @@ export interface IStorage {
 
 export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
+    const db = await connectToDatabase();
+    const user = await db.collection<User>('users').findOne({ _id: new ObjectId(id) });
     return user || undefined;
   }
 
   async getUserByEmail(email: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.email, email));
+    const db = await connectToDatabase();
+    const user = await db.collection<User>('users').findOne({ email });
     return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const db = await connectToDatabase();
+    const user = await db.collection<User>('users').findOne({ username });
     return user || undefined;
   }
 
   async createUser(insertUser: Omit<InsertUser, 'confirmPassword'>): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(insertUser)
-      .returning();
+    const db = await connectToDatabase();
+    const newUser = {
+      ...insertUser,
+      createdAt: new Date(),
+    };
+    
+    const result = await db.collection<Omit<User, '_id'>>('users').insertOne(newUser);
+    const user = await db.collection<User>('users').findOne({ _id: result.insertedId });
+    
+    if (!user) {
+      throw new Error('Failed to create user');
+    }
+    
     return user;
   }
 
   async getRecordsByUserId(userId: string, search?: string): Promise<Record[]> {
-    let query = db.select().from(records).where(eq(records.userId, userId));
+    const db = await connectToDatabase();
+    let query: any = { userId: new ObjectId(userId) };
     
     if (search) {
-      query = db.select().from(records).where(
-        and(
-          eq(records.userId, userId),
-          or(
-            ilike(records.title, `%${search}%`),
-            ilike(records.content, `%${search}%`),
-            ilike(records.category, `%${search}%`)
-          )
-        )
-      );
+      query = {
+        ...query,
+        $or: [
+          { title: { $regex: search, $options: 'i' } },
+          { content: { $regex: search, $options: 'i' } },
+          { category: { $regex: search, $options: 'i' } }
+        ]
+      };
     }
     
-    return await query.orderBy(desc(records.updatedAt));
+    const records = await db.collection<Record>('records')
+      .find(query)
+      .sort({ updatedAt: -1 })
+      .toArray();
+    
+    return records;
   }
 
   async getRecord(id: string, userId: string): Promise<Record | undefined> {
-    const [record] = await db
-      .select()
-      .from(records)
-      .where(and(eq(records.id, id), eq(records.userId, userId)));
+    const db = await connectToDatabase();
+    const record = await db.collection<Record>('records').findOne({
+      _id: new ObjectId(id),
+      userId: new ObjectId(userId)
+    });
     return record || undefined;
   }
 
   async createRecord(record: InsertRecord & { userId: string }): Promise<Record> {
-    const [newRecord] = await db
-      .insert(records)
-      .values(record)
-      .returning();
-    return newRecord;
+    const db = await connectToDatabase();
+    const now = new Date();
+    const newRecord = {
+      ...record,
+      userId: new ObjectId(record.userId),
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    const result = await db.collection<Omit<Record, '_id'>>('records').insertOne(newRecord);
+    const createdRecord = await db.collection<Record>('records').findOne({ _id: result.insertedId });
+    
+    if (!createdRecord) {
+      throw new Error('Failed to create record');
+    }
+    
+    return createdRecord;
   }
 
   async updateRecord(id: string, userId: string, updates: Partial<InsertRecord>): Promise<Record | undefined> {
-    const [updatedRecord] = await db
-      .update(records)
-      .set({ ...updates, updatedAt: new Date() })
-      .where(and(eq(records.id, id), eq(records.userId, userId)))
-      .returning();
-    return updatedRecord || undefined;
+    const db = await connectToDatabase();
+    const result = await db.collection<Record>('records').findOneAndUpdate(
+      { _id: new ObjectId(id), userId: new ObjectId(userId) },
+      { $set: { ...updates, updatedAt: new Date() } },
+      { returnDocument: 'after' }
+    );
+    
+    return result || undefined;
   }
 
   async deleteRecord(id: string, userId: string): Promise<boolean> {
-    const result = await db
-      .delete(records)
-      .where(and(eq(records.id, id), eq(records.userId, userId)));
-    return result.rowCount > 0;
+    const db = await connectToDatabase();
+    const result = await db.collection<Record>('records').deleteOne({
+      _id: new ObjectId(id),
+      userId: new ObjectId(userId)
+    });
+    
+    return result.deletedCount > 0;
   }
 
   async getRecordStats(userId: string): Promise<{
@@ -102,10 +136,12 @@ export class DatabaseStorage implements IStorage {
     thisWeek: number;
     categories: number;
   }> {
-    const allRecords = await db
-      .select()
-      .from(records)
-      .where(eq(records.userId, userId));
+    const db = await connectToDatabase();
+    const userObjectId = new ObjectId(userId);
+    
+    const allRecords = await db.collection<Record>('records')
+      .find({ userId: userObjectId })
+      .toArray();
 
     const oneWeekAgo = new Date();
     oneWeekAgo.setDate(oneWeekAgo.getDate() - 7);

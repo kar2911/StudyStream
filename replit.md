@@ -1,6 +1,6 @@
 # Overview
 
-Record Writer Hub is a full-stack web application that allows users to create, manage, and organize personal notes and records. The application features user authentication, CRUD operations for records, search functionality, and categorization. It's built as a modern web application using React for the frontend, Express.js for the backend, PostgreSQL for data storage, and Drizzle ORM for database management.
+Record Writer Hub is a full-stack web application that allows users to create, manage, and organize personal notes and records. The application features user authentication, CRUD operations for records, search functionality, and categorization. It's built as a modern web application using React for the frontend, Express.js for the backend, MongoDB Atlas for data storage, and native MongoDB driver for database operations.
 
 # User Preferences
 
@@ -28,12 +28,12 @@ The server uses Express.js with TypeScript following a modular structure:
 - **Development Setup**: Vite integration for development with hot module replacement
 
 ## Database Design
-PostgreSQL database with Drizzle ORM providing type-safe database operations:
+MongoDB Atlas database with native MongoDB driver providing document-based operations:
 
-- **Users Table**: Stores user credentials and profile information with UUID primary keys
-- **Records Table**: Contains user-generated content with title, content, category, and timestamps
-- **Relationships**: Foreign key relationship between records and users with cascade delete
-- **Schema Validation**: Zod schemas for runtime validation matching database structure
+- **Users Collection**: Stores user credentials and profile information with ObjectId primary keys
+- **Records Collection**: Contains user-generated content with title, content, category, and timestamps
+- **Relationships**: Referenced relationship between records and users using ObjectId references
+- **Schema Validation**: Zod schemas for runtime validation and TypeScript interfaces for type safety
 
 ## Authentication & Authorization
 JWT-based authentication system with:
@@ -46,9 +46,9 @@ JWT-based authentication system with:
 # External Dependencies
 
 ## Database
-- **PostgreSQL**: Primary database using Neon serverless PostgreSQL
-- **Drizzle ORM**: Type-safe ORM with migration support
-- **Connection Pooling**: Neon serverless connection pooling for scalability
+- **MongoDB Atlas**: Primary database using MongoDB Atlas cloud service
+- **Native MongoDB Driver**: Direct MongoDB driver for type-safe document operations
+- **Connection Management**: MongoDB client connection with automatic reconnection
 
 ## Authentication Services
 - **JWT**: JSON Web Tokens for stateless authentication
@@ -73,6 +73,16 @@ JWT-based authentication system with:
 ## Date and Time
 - **date-fns**: Date utility library for formatting and manipulation
 
+# Recent Changes
+
+## MongoDB Conversion (August 14, 2025)
+- Converted from PostgreSQL + Drizzle ORM to MongoDB Atlas + native driver
+- Updated schema definitions to use MongoDB ObjectId and document structure
+- Modified storage layer to use MongoDB collections and queries
+- Updated API routes to handle ObjectId serialization
+- Fixed frontend components to work with ObjectId references
+- Authentication system remains JWT-based but now works with MongoDB user storage
+
 ## Development Environment
 - **Replit Integration**: Custom Vite plugins for Replit development environment
-- **WebSocket Support**: ws library for Neon database connections
+- **MongoDB Integration**: Native MongoDB driver with environment-based connection string

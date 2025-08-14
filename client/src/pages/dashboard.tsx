@@ -50,7 +50,7 @@ export default function Dashboard() {
   // Create/Update record mutation
   const recordMutation = useMutation({
     mutationFn: async (data: any) => {
-      const url = editingRecord ? `/api/records/${editingRecord.id}` : '/api/records';
+      const url = editingRecord ? `/api/records/${editingRecord._id.toString()}` : '/api/records';
       const method = editingRecord ? 'PUT' : 'POST';
       const response = await apiRequest(method, url, data);
       return response.json();
@@ -246,7 +246,7 @@ export default function Dashboard() {
               <div className="grid gap-4">
                 {records.map((record: Record) => (
                   <RecordCard
-                    key={record.id}
+                    key={record._id.toString()}
                     record={record}
                     onEdit={handleEditRecord}
                     onDelete={handleDeleteRecord}

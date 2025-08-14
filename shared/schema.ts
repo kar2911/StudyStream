@@ -1,42 +1,33 @@
-import { sql, relations } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp } from "drizzle-orm/pg-core";
-import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+import { ObjectId } from "mongodb";
 
-export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  username: text("username").notNull().unique(),
-  email: text("email").notNull().unique(),
-  password: text("password").notNull(),
-  fullName: text("full_name").notNull(),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-});
+// MongoDB User Document Interface
+export interface User {
+  _id: ObjectId;
+  username: string;
+  email: string;
+  password: string;
+  fullName: string;
+  createdAt: Date;
+}
 
-export const records = pgTable("records", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  title: text("title").notNull(),
-  content: text("content").notNull(),
-  category: text("category"),
-  userId: varchar("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-  updatedAt: timestamp("updated_at").defaultNow().notNull(),
-});
+// MongoDB Record Document Interface
+export interface Record {
+  _id: ObjectId;
+  title: string;
+  content: string;
+  category?: string;
+  userId: ObjectId;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
-export const usersRelations = relations(users, ({ many }) => ({
-  records: many(records),
-}));
-
-export const recordsRelations = relations(records, ({ one }) => ({
-  user: one(users, {
-    fields: [records.userId],
-    references: [users.id],
-  }),
-}));
-
-export const insertUserSchema = createInsertSchema(users).omit({
-  id: true,
-  createdAt: true,
-}).extend({
+// Zod Schemas for validation
+export const insertUserSchema = z.object({
+  username: z.string().min(1, "Username is required"),
+  email: z.string().email("Please enter a valid email"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
+  fullName: z.string().min(1, "Full name is required"),
   confirmPassword: z.string().min(1, "Please confirm your password"),
 }).refine((data) => data.password === data.confirmPassword, {
   message: "Passwords don't match",
@@ -48,15 +39,12 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Password is required"),
 });
 
-export const insertRecordSchema = createInsertSchema(records).omit({
-  id: true,
-  userId: true,
-  createdAt: true,
-  updatedAt: true,
+export const insertRecordSchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  content: z.string().min(1, "Content is required"),
+  category: z.string().optional(),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type LoginUser = z.infer<typeof loginSchema>;
-export type User = typeof users.$inferSelect;
 export type InsertRecord = z.infer<typeof insertRecordSchema>;
-export type Record = typeof records.$inferSelect;

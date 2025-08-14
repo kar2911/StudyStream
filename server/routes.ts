@@ -59,7 +59,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
       res.status(201).json({ 
         message: "User created successfully",
-        user: { id: user.id, email: user.email, username: user.username, fullName: user.fullName }
+        user: { id: user._id.toString(), email: user.email, username: user.username, fullName: user.fullName }
       });
     } catch (error: any) {
       console.error("Registration error:", error);
@@ -90,7 +90,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Generate JWT token
       const secret = process.env.JWT_SECRET || 'fallback_secret_key';
       const token = jwt.sign(
-        { userId: user.id, email: user.email }, 
+        { userId: user._id.toString(), email: user.email }, 
         secret, 
         { expiresIn: '7d' }
       );
@@ -98,7 +98,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json({
         token,
         user: { 
-          id: user.id, 
+          id: user._id.toString(), 
           email: user.email, 
           username: user.username, 
           fullName: user.fullName 
@@ -122,7 +122,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
 
       res.json({
-        id: user.id,
+        id: user._id.toString(),
         email: user.email,
         username: user.username,
         fullName: user.fullName
