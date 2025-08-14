@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
-import { insertUserSchema, loginSchema, insertRecordSchema } from "@shared/schema";
+import { insertUserSchema, loginSchema, insertRecordSchema, insertBookRequestSchema } from "@shared/schema";
 import { Request, Response, NextFunction } from "express";
 
 // JWT middleware
@@ -101,7 +101,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
           id: user._id.toString(), 
           email: user.email, 
           username: user.username, 
-          fullName: user.fullName 
+          fullName: user.fullName,
+          role: user.role 
         }
       });
     } catch (error: any) {
@@ -125,7 +126,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
         id: user._id.toString(),
         email: user.email,
         username: user.username,
-        fullName: user.fullName
+        fullName: user.fullName,
+        role: user.role
       });
     } catch (error) {
       console.error("Get user error:", error);
@@ -209,6 +211,101 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       console.error("Get stats error:", error);
       res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  // BookRequest endpoints for students
+  app.get("/api/book-requests/my", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = await storage.getUser(req.userId!);
+      if (!user || user.role !== 'student') {
+        return res.status(403).json({ message: "Only students can access their requests" });
+      }
+      const requests = await storage.getBookRequestsByStudent(req.userId!);
+      res.json(requests);
+    } catch (error) {
+      console.error("Error fetching student's book requests:", error);
+      res.status(500).json({ message: "Failed to fetch book requests" });
+    }
+  });
+
+  app.post("/api/book-requests", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = await storage.getUser(req.userId!);
+      if (!user || user.role !== 'student') {
+        return res.status(403).json({ message: "Only students can create book requests" });
+      }
+      
+      const validatedData = insertBookRequestSchema.parse(req.body);
+      const request = await storage.createBookRequest({
+        ...validatedData,
+        studentId: req.userId!
+      });
+      res.status(201).json(request);
+    } catch (error) {
+      console.error("Error creating book request:", error);
+      res.status(500).json({ message: "Failed to create book request" });
+    }
+  });
+
+  // BookRequest endpoints for writers
+  app.get("/api/book-requests", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = await storage.getUser(req.userId!);
+      if (!user || user.role !== 'writer') {
+        return res.status(403).json({ message: "Only writers can view all requests" });
+      }
+      const requests = await storage.getAllBookRequests();
+      res.json(requests);
+    } catch (error) {
+      console.error("Error fetching all book requests:", error);
+      res.status(500).json({ message: "Failed to fetch book requests" });
+    }
+  });
+
+  app.put("/api/book-requests/:id/status", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = await storage.getUser(req.userId!);
+      if (!user || user.role !== 'writer') {
+        return res.status(403).json({ message: "Only writers can update request status" });
+      }
+      
+      const { id } = req.params;
+      const { status } = req.body;
+      
+      if (!['pending', 'accepted', 'rejected', 'completed'].includes(status)) {
+        return res.status(400).json({ message: "Invalid status" });
+      }
+      
+      const updatedRequest = await storage.updateBookRequestStatus(
+        id, 
+        status, 
+        status === 'accepted' ? req.userId! : undefined
+      );
+      
+      if (!updatedRequest) {
+        return res.status(404).json({ message: "Book request not found" });
+      }
+      
+      res.json(updatedRequest);
+    } catch (error) {
+      console.error("Error updating book request status:", error);
+      res.status(500).json({ message: "Failed to update book request status" });
+    }
+  });
+
+  // Get book request stats (for writers dashboard)
+  app.get("/api/book-requests/stats", authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      const user = await storage.getUser(req.userId!);
+      if (!user || user.role !== 'writer') {
+        return res.status(403).json({ message: "Only writers can view request stats" });
+      }
+      const stats = await storage.getBookRequestStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching book request stats:", error);
+      res.status(500).json({ message: "Failed to fetch book request stats" });
     }
   });
 

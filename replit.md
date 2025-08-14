@@ -75,6 +75,17 @@ JWT-based authentication system with:
 
 # Recent Changes
 
+## Dual-Role System Implementation (August 14, 2025)
+- Successfully implemented dual-role architecture with Student and Writer user types
+- Added role selection to registration form with clear role descriptions
+- Created separate dashboards for students and writers with role-specific functionality
+- Implemented BookRequest entity with MongoDB storage for student submissions
+- Added role-based API endpoints with proper authentication and authorization
+- Students can create book requests with subject, category (Observation/Record/Both), and descriptions
+- Writers can view, accept, reject, and mark requests as completed
+- Applied college-friendly minimal design with soft blue color scheme
+- Added comprehensive statistics tracking for both roles
+
 ## MongoDB Conversion (August 14, 2025)
 - Converted from PostgreSQL + Drizzle ORM to MongoDB Atlas + native driver
 - Updated schema definitions to use MongoDB ObjectId and document structure

@@ -1,4 +1,4 @@
-import { type User, type InsertUser, type Record, type InsertRecord } from "@shared/schema";
+import { type User, type InsertUser, type Record, type InsertRecord, type BookRequest, type InsertBookRequest } from "@shared/schema";
 import { connectToDatabase } from "./db";
 import { ObjectId } from "mongodb";
 
@@ -9,7 +9,7 @@ export interface IStorage {
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: Omit<InsertUser, 'confirmPassword'>): Promise<User>;
   
-  // Record methods
+  // Record methods (keep for backward compatibility)
   getRecordsByUserId(userId: string, search?: string): Promise<Record[]>;
   getRecord(id: string, userId: string): Promise<Record | undefined>;
   createRecord(record: InsertRecord & { userId: string }): Promise<Record>;
@@ -19,6 +19,19 @@ export interface IStorage {
     totalRecords: number;
     thisWeek: number;
     categories: number;
+  }>;
+
+  // BookRequest methods
+  getBookRequestsByStudent(studentId: string): Promise<BookRequest[]>;
+  getAllBookRequests(): Promise<BookRequest[]>;
+  getBookRequest(id: string): Promise<BookRequest | undefined>;
+  createBookRequest(request: InsertBookRequest & { studentId: string }): Promise<BookRequest>;
+  updateBookRequestStatus(id: string, status: BookRequest['status'], writerId?: string): Promise<BookRequest | undefined>;
+  getBookRequestStats(): Promise<{
+    total: number;
+    pending: number;
+    accepted: number;
+    completed: number;
   }>;
 }
 
@@ -161,6 +174,82 @@ export class DatabaseStorage implements IStorage {
       thisWeek: thisWeekRecords.length,
       categories: uniqueCategories.size,
     };
+  }
+
+  // BookRequest methods
+  async getBookRequestsByStudent(studentId: string): Promise<BookRequest[]> {
+    const db = await connectToDatabase();
+    const requests = await db.collection<BookRequest>('bookRequests')
+      .find({ studentId: new ObjectId(studentId) })
+      .sort({ createdAt: -1 })
+      .toArray();
+    return requests;
+  }
+
+  async getAllBookRequests(): Promise<BookRequest[]> {
+    const db = await connectToDatabase();
+    const requests = await db.collection<BookRequest>('bookRequests')
+      .find({})
+      .sort({ createdAt: -1 })
+      .toArray();
+    return requests;
+  }
+
+  async getBookRequest(id: string): Promise<BookRequest | undefined> {
+    const db = await connectToDatabase();
+    const request = await db.collection<BookRequest>('bookRequests').findOne({ _id: new ObjectId(id) });
+    return request || undefined;
+  }
+
+  async createBookRequest(request: InsertBookRequest & { studentId: string }): Promise<BookRequest> {
+    const db = await connectToDatabase();
+    const now = new Date();
+    const newRequest = {
+      ...request,
+      studentId: new ObjectId(request.studentId),
+      status: 'pending' as const,
+      createdAt: now,
+      updatedAt: now,
+    };
+    
+    const result = await db.collection<Omit<BookRequest, '_id'>>('bookRequests').insertOne(newRequest);
+    const createdRequest = await db.collection<BookRequest>('bookRequests').findOne({ _id: result.insertedId });
+    
+    if (!createdRequest) {
+      throw new Error('Failed to create book request');
+    }
+    
+    return createdRequest;
+  }
+
+  async updateBookRequestStatus(id: string, status: BookRequest['status'], writerId?: string): Promise<BookRequest | undefined> {
+    const db = await connectToDatabase();
+    const updateData: any = { 
+      status, 
+      updatedAt: new Date() 
+    };
+    
+    if (writerId) {
+      updateData.writerId = new ObjectId(writerId);
+    }
+    
+    const result = await db.collection<BookRequest>('bookRequests').findOneAndUpdate(
+      { _id: new ObjectId(id) },
+      { $set: updateData },
+      { returnDocument: 'after' }
+    );
+    
+    return result || undefined;
+  }
+
+  async getBookRequestStats(): Promise<{ total: number; pending: number; accepted: number; completed: number; }> {
+    const db = await connectToDatabase();
+    const total = await db.collection<BookRequest>('bookRequests').countDocuments({});
+    const pending = await db.collection<BookRequest>('bookRequests').countDocuments({ status: 'pending' });
+    const accepted = await db.collection<BookRequest>('bookRequests').countDocuments({ status: 'accepted' });
+    const completed = await db.collection<BookRequest>('bookRequests').countDocuments({ status: 'completed' });
+    
+    return { total, pending, accepted, completed };
   }
 }
 
