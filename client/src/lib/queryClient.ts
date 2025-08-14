@@ -1,8 +1,18 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { getAuthHeaders } from "@/lib/auth";
 
 async function throwIfResNotOk(res: Response) {
   if (!res.ok) {
     const text = (await res.text()) || res.statusText;
+    
+    // Handle authentication errors specifically
+    if (res.status === 401 || res.status === 403) {
+      // Clear invalid token
+      localStorage.removeItem('auth_token');
+      window.location.href = '/login';
+      throw new Error('Authentication required. Please login again.');
+    }
+    
     throw new Error(`${res.status}: ${text}`);
   }
 }
@@ -12,9 +22,14 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
+  const headers = {
+    ...(data ? { "Content-Type": "application/json" } : {}),
+    ...getAuthHeaders(),
+  };
+
   const res = await fetch(url, {
     method,
-    headers: data ? { "Content-Type": "application/json" } : {},
+    headers,
     body: data ? JSON.stringify(data) : undefined,
     credentials: "include",
   });
@@ -30,6 +45,7 @@ export const getQueryFn: <T>(options: {
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
     const res = await fetch(queryKey.join("/") as string, {
+      headers: getAuthHeaders(),
       credentials: "include",
     });
 
