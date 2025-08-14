@@ -36,20 +36,25 @@ export function RecordModal({ isOpen, onClose, onSave, record, isLoading = false
         form.reset({
           title: record.title,
           content: record.content,
-          category: record.category || "",
+          category: record.category || "none",
         });
       } else {
         form.reset({
           title: "",
           content: "",
-          category: "",
+          category: "none",
         });
       }
     }
   }, [isOpen, record, form]);
 
   const handleSubmit = async (data: any) => {
-    await onSave(data);
+    // Convert "none" back to empty string for database storage
+    const processedData = {
+      ...data,
+      category: data.category === "none" ? "" : data.category
+    };
+    await onSave(processedData);
     onClose();
   };
 
@@ -104,7 +109,7 @@ export function RecordModal({ isOpen, onClose, onSave, record, isLoading = false
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      <SelectItem value="">No category</SelectItem>
+                      <SelectItem value="none">No category</SelectItem>
                       <SelectItem value="work">Work</SelectItem>
                       <SelectItem value="personal">Personal</SelectItem>
                       <SelectItem value="meetings">Meetings</SelectItem>
