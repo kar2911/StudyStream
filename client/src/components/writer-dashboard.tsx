@@ -30,7 +30,7 @@ export function WriterDashboard() {
 
   const updateStatusMutation = useMutation({
     mutationFn: async ({ id, status }: { id: string; status: string }) =>
-      apiRequest(`/api/book-requests/${id}/status`, 'PUT', { status }),
+      apiRequest('PUT', `/api/book-requests/${id}/status`, { status }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/book-requests'] });
       queryClient.invalidateQueries({ queryKey: ['/api/book-requests/stats'] });

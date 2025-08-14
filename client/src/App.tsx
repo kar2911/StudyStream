@@ -1,4 +1,4 @@
-import React from "react";
+import { useEffect } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
@@ -86,7 +86,7 @@ function Router() {
 
 function App() {
   // Global error handler for unhandled promise rejections
-  React.useEffect(() => {
+  useEffect(() => {
     const handleUnhandledRejection = (event: PromiseRejectionEvent) => {
       console.error('Unhandled promise rejection:', event.reason);
       // Prevent the error from being thrown to the console

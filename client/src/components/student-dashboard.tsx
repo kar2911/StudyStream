@@ -35,7 +35,7 @@ export function StudentDashboard() {
   });
 
   const createRequestMutation = useMutation({
-    mutationFn: async (data: any) => apiRequest('/api/book-requests', 'POST', data),
+    mutationFn: async (data: any) => apiRequest('POST', '/api/book-requests', data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/book-requests/my'] });
       toast({
