@@ -1,0 +1,48 @@
+I want you to build me a fully functional MERN stack web application (MongoDB, Express, React, Node.js) without using Mongoose. Use the native MongoDB Node.js driver to connect to my database.
+
+My app idea:
+"Record Writer Hub" — A website where users can sign up, log in, and store their personal notes, tasks, or records. Users should have their own account and be able to create, read, update, and delete (CRUD) their records. The website should include authentication using JWT tokens.
+
+Requirements:
+1. **Database**
+   - Use this MongoDB Atlas connection string to connect to my database:
+     ```
+     <your_connection_string_here>
+     ```
+   - Database name: `record_writer_hub`
+   - Collection name: `users` for user accounts
+   - Collection name: `records` for user records
+
+2. **Backend (Node.js + Express)**
+   - Use `express` for server setup.
+   - Use `jsonwebtoken` for JWT authentication.
+   - Use `bcryptjs` for password hashing.
+   - Routes:
+     - POST `/register` → register a new user.
+     - POST `/login` → authenticate and return a JWT token.
+     - GET `/records` → get all records for logged-in user.
+     - POST `/records` → create a new record.
+     - PUT `/records/:id` → update a record.
+     - DELETE `/records/:id` → delete a record.
+   - Protect `/records` routes so only logged-in users can access.
+
+3. **Frontend (React)**
+   - Use React with functional components and hooks.
+   - Pages:
+     - Login page
+     - Register page
+     - Dashboard page (list of user records, add/edit/delete)
+   - Store JWT token in `localStorage`.
+   - When a user logs in, redirect to dashboard.
+   - Use `fetch` or `axios` to call backend APIs.
+   - Include basic CSS for a clean look.
+
+4. **General**
+   - Use CORS so frontend and backend can communicate.
+   - Use `.env` for sensitive variables like JWT secret and MongoDB connection string.
+   - Do NOT include any payment features.
+   - Make sure the project is runnable with `npm install` and `npm start`.
+
+At the end, provide:
+- Instructions for running the backend and frontend.
+- A `.env` example file with placeholders for JWT secret and DB URL.
